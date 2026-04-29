@@ -1,0 +1,354 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Calculator</title>
+    <link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Orbitron:wght@700&display=swap" rel="stylesheet">
+    <style>
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            background: #1a1a2e;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            font-family: 'Share Tech Mono', monospace;
+        }
+
+        .calculator {
+            background: linear-gradient(160deg, #2c2c3e, #1a1a28);
+            border-radius: 24px;
+            padding: 28px;
+            box-shadow: 0 0 0 2px #3a3a5c, 0 30px 80px rgba(0,0,0,0.7), inset 0 1px 0 rgba(255,255,255,0.05);
+            width: 480px;
+        }
+
+        /* ── SCREEN ── */
+        .screen {
+            background: #001800;
+            border-radius: 12px;
+            border: 2px solid #003300;
+            padding: 16px 20px 12px;
+            margin-bottom: 24px;
+            min-height: 110px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            box-shadow: inset 0 4px 20px rgba(0,0,0,0.8), 0 0 20px rgba(0,255,80,0.08);
+            position: relative;
+            overflow: hidden;
+        }
+        .screen::after {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: repeating-linear-gradient(0deg, transparent, transparent 3px, rgba(0,255,80,0.03) 3px, rgba(0,255,80,0.03) 4px);
+            pointer-events: none;
+        }
+        .screen-expression {
+            font-size: 15px;
+            color: #2a8a3a;
+            text-align: right;
+            min-height: 22px;
+            letter-spacing: 1px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            font-family: 'Share Tech Mono', monospace;
+        }
+        .screen-value {
+            font-family: 'Share Tech Mono', monospace;
+            font-size: 48px;
+            color: #00ff50;
+            text-align: right;
+            letter-spacing: 2px;
+            text-shadow: 0 0 14px rgba(0,255,80,0.65);
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            line-height: 1.1;
+            transition: font-size 0.1s;
+        }
+        .screen-value.small { font-size: 30px; }
+        .screen-value.xsmall { font-size: 20px; }
+        .screen-value.error { color: #ff4444; text-shadow: 0 0 12px rgba(255,68,68,0.6); font-size: 28px; }
+
+        /* ── BUTTONS ── */
+        .btn-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 12px;
+        }
+
+        button {
+            height: 90px;
+            border-radius: 12px;
+            border: none;
+            cursor: pointer;
+            font-family: 'Orbitron', sans-serif;
+            font-size: 18px;
+            font-weight: 700;
+            letter-spacing: 1px;
+            transition: transform 0.08s ease, background 0.1s;
+            outline: none;
+            user-select: none;
+        }
+        button:active { transform: translateY(3px) scale(0.96); }
+
+        .btn-digit {
+            background: linear-gradient(160deg, #2e2e45, #252538);
+            color: #d0d0e8;
+            box-shadow: 0 5px 0 #111122, 0 6px 12px rgba(0,0,0,0.4);
+            border: 1px solid #3a3a55;
+        }
+        .btn-digit:hover { background: linear-gradient(160deg, #38384e, #2e2e42); color: #fff; }
+
+        .btn-op {
+            background: linear-gradient(160deg, #1e4a7a, #163a62);
+            color: #5bc8ff;
+            box-shadow: 0 5px 0 #0a1a30, 0 6px 12px rgba(0,0,0,0.4);
+            border: 1px solid #2a5a8a;
+            font-size: 22px;
+        }
+        .btn-op:hover { background: linear-gradient(160deg, #255c96, #1c4a7a); color: #8adaff; }
+
+        .btn-equals {
+            background: linear-gradient(160deg, #1a7a3a, #126030);
+            color: #00ff70;
+            box-shadow: 0 5px 0 #082818, 0 6px 12px rgba(0,0,0,0.4);
+            border: 1px solid #20944a;
+            text-shadow: 0 0 8px rgba(0,255,80,0.5);
+            font-size: 26px;
+        }
+        .btn-equals:hover { background: linear-gradient(160deg, #209648, #187838); }
+
+        /* AC button — purple (same style as util) */
+        .btn-clear {
+            background: linear-gradient(160deg, #3a2a5a, #2a1e48);
+            color: #b090f0;
+            box-shadow: 0 5px 0 #150c28, 0 6px 12px rgba(0,0,0,0.4);
+            border: 1px solid #4a3570;
+        }
+        .btn-clear:hover { background: linear-gradient(160deg, #4a3570, #362258); color: #d0b0ff; }
+
+        .btn-util {
+            background: linear-gradient(160deg, #3a2a5a, #2a1e48);
+            color: #b090f0;
+            box-shadow: 0 5px 0 #150c28, 0 6px 12px rgba(0,0,0,0.4);
+            border: 1px solid #4a3570;
+        }
+        .btn-util:hover { background: linear-gradient(160deg, #4a3570, #362258); color: #d0b0ff; }
+
+        /* DEL button — RED */
+        .btn-del {
+            background: linear-gradient(160deg, #921e1e, #6e1212);
+            color: #ff7070;
+            box-shadow: 0 5px 0 #350808, 0 6px 12px rgba(0,0,0,0.4);
+            border: 1px solid #b02828;
+            text-shadow: 0 0 8px rgba(255,60,60,0.4);
+        }
+        .btn-del:hover { background: linear-gradient(160deg, #b02424, #8a1616); color: #ff9090; }
+
+        .btn-zero { grid-column: span 2; font-size: 22px; }
+
+        .calc-label {
+            text-align: center;
+            margin-top: 18px;
+            font-family: 'Orbitron', sans-serif;
+            font-size: 10px;
+            letter-spacing: 5px;
+            color: #2e2e50;
+            text-transform: uppercase;
+        }
+    </style>
+</head>
+<body>
+<div class="calculator">
+    <div class="screen">
+        <div class="screen-expression" id="expression"></div>
+        <div class="screen-value" id="display">0</div>
+    </div>
+    <div class="btn-grid">
+        <!-- Row 1 -->
+        <button class="btn-del"   onclick="handleDel()">DEL</button>
+        <button class="btn-clear" onclick="handleClear()">AC</button>
+        <button class="btn-util"  onclick="handleSqrt()">√</button>
+        <button class="btn-op"    onclick="handleOp('/')">÷</button>
+        <!-- Row 2 -->
+        <button class="btn-digit" onclick="handleDigit('7')">7</button>
+        <button class="btn-digit" onclick="handleDigit('8')">8</button>
+        <button class="btn-digit" onclick="handleDigit('9')">9</button>
+        <button class="btn-op"    onclick="handleOp('*')">×</button>
+        <!-- Row 3 -->
+        <button class="btn-digit" onclick="handleDigit('4')">4</button>
+        <button class="btn-digit" onclick="handleDigit('5')">5</button>
+        <button class="btn-digit" onclick="handleDigit('6')">6</button>
+        <button class="btn-op"    onclick="handleOp('-')">−</button>
+        <!-- Row 4 -->
+        <button class="btn-digit" onclick="handleDigit('1')">1</button>
+        <button class="btn-digit" onclick="handleDigit('2')">2</button>
+        <button class="btn-digit" onclick="handleDigit('3')">3</button>
+        <button class="btn-op"    onclick="handleOp('+')">+</button>
+        <!-- Row 5 -->
+        <button class="btn-util"  onclick="handleSign()">±</button>
+        <button class="btn-digit btn-zero" onclick="handleDigit('0')">0</button>
+        <button class="btn-digit" onclick="handleDot()">.</button>
+        <button class="btn-equals" onclick="handleEquals()">=</button>
+    </div>
+    <div class="calc-label">CALC — 9000</div>
+</div>
+
+<script>
+    let current    = '';
+    let stored     = null;
+    let operator   = '';
+    let justEvaled = false;
+
+    const $disp = document.getElementById('display');
+    const $expr = document.getElementById('expression');
+
+    /* ── display ──────────────────────────────── */
+    function updateDisplay(val) {
+        const text = (val === '' || val === null || val === undefined) ? '0' : String(val);
+        $disp.textContent = text;
+        $disp.className = 'screen-value';
+        if (text.length > 14) $disp.classList.add('xsmall');
+        else if (text.length > 10) $disp.classList.add('small');
+    }
+
+    function setError(msg, expr) {
+        $disp.textContent = msg;
+        $disp.className = 'screen-value error';
+        if (expr) $expr.textContent = expr;
+    }
+
+    /* ── digit ────────────────────────────────── */
+    function handleDigit(d) {
+        if (justEvaled) {
+            current = ''; stored = null; operator = '';
+            justEvaled = false; $expr.textContent = '';
+        }
+        if (current.length >= 15) return;
+        if (current === '0' && d !== '.') current = '';
+        current += d;
+        updateDisplay(current);
+    }
+
+    /* ── dot ──────────────────────────────────── */
+    function handleDot() {
+        if (justEvaled) { current = '0'; justEvaled = false; }
+        if (current === '') current = '0';
+        if (current.includes('.')) return;
+        current += '.';
+        updateDisplay(current);
+    }
+
+    /* ── sign toggle ──────────────────────────── */
+    function handleSign() {
+        if (current === '' || current === '0') return;
+        current = current.startsWith('-') ? current.slice(1) : '-' + current;
+        updateDisplay(current);
+    }
+
+    /* ── square root ──────────────────────────── */
+    function handleSqrt() {
+        const val = parseFloat(current || '0');
+        if (val < 0) { setError('ERROR', '√ of negative'); return; }
+        $expr.textContent = '√(' + fmt(val) + ')';
+        current = fmt(Math.sqrt(val));
+        updateDisplay(current);
+        justEvaled = true;
+    }
+
+    /* ── operator ─────────────────────────────── */
+    function handleOp(op) {
+        justEvaled = false;
+        // chain: if we have stored + operator + current, evaluate first
+        if (operator && stored !== null && current !== '') {
+            const result = compute(stored, parseFloat(current), operator);
+            if (result === null) return;
+            stored = result;
+            current = '';
+            $expr.textContent = fmt(stored) + ' ' + sym(op);
+            updateDisplay(fmt(stored));
+        } else {
+            // no input yet — just switch operator
+            if (current !== '') {
+                stored = parseFloat(current);
+                current = '';
+            } else if (stored === null) {
+                stored = 0;
+            }
+            $expr.textContent = fmt(stored) + ' ' + sym(op);
+        }
+        operator = op;
+    }
+
+    /* ── equals ───────────────────────────────── */
+    function handleEquals() {
+        if (operator === '' || stored === null) return;
+        // if no new input, repeat last operand (stored) — common calculator behaviour
+        const b = current !== '' ? parseFloat(current) : stored;
+        const exprText = fmt(stored) + ' ' + sym(operator) + ' ' + fmt(b) + ' =';
+        const result = compute(stored, b, operator);
+        if (result === null) return;
+        $expr.textContent = exprText;
+        current = fmt(result);
+        stored = null; operator = '';
+        justEvaled = true;
+        updateDisplay(current);
+    }
+
+    /* ── compute ──────────────────────────────── */
+    function compute(a, b, op) {
+        let r;
+        if      (op === '+') r = a + b;
+        else if (op === '-') r = a - b;
+        else if (op === '*') r = a * b;
+        else if (op === '/') {
+            if (b === 0) { setError('DIV / 0', fmt(a) + ' ÷ 0'); return null; }
+            r = a / b;
+        }
+        return r;
+    }
+
+    /* ── format: trim float noise ─────────────── */
+    function fmt(n) {
+        if (n === null || isNaN(n)) return 'ERROR';
+        const r = parseFloat(n.toPrecision(12));
+        return String(r);
+    }
+
+    function sym(op) {
+        return { '+':'+', '-':'−', '*':'×', '/':'÷' }[op] || op;
+    }
+
+    /* ── delete ───────────────────────────────── */
+    function handleDel() {
+        if (justEvaled) { handleClear(); return; }
+        current = current.slice(0, -1);
+        updateDisplay(current);
+    }
+
+    /* ── clear ────────────────────────────────── */
+    function handleClear() {
+        current = ''; stored = null; operator = ''; justEvaled = false;
+        updateDisplay('0'); $expr.textContent = '';
+    }
+
+    /* ── keyboard ─────────────────────────────── */
+    document.addEventListener('keydown', e => {
+        if (e.key >= '0' && e.key <= '9') handleDigit(e.key);
+        else if (e.key === '.')           handleDot();
+        else if (e.key === '+')           handleOp('+');
+        else if (e.key === '-')           handleOp('-');
+        else if (e.key === '*')           handleOp('*');
+        else if (e.key === '/') { e.preventDefault(); handleOp('/'); }
+        else if (e.key === 'Enter' || e.key === '=') handleEquals();
+        else if (e.key === 'Backspace')   handleDel();
+        else if (e.key === 'Escape')      handleClear();
+    });
+</script>
+</body>
+</html>

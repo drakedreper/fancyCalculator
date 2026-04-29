@@ -1,0 +1,555 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Calculator Tests</title>
+    <link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Orbitron:wght@700&display=swap" rel="stylesheet">
+    <style>
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            background: #0f0f1a;
+            color: #ccc;
+            font-family: 'Share Tech Mono', monospace;
+            padding: 40px;
+            min-height: 100vh;
+        }
+        h1 {
+            font-family: 'Orbitron', sans-serif;
+            color: #00ff50;
+            font-size: 22px;
+            letter-spacing: 4px;
+            margin-bottom: 6px;
+            text-shadow: 0 0 12px rgba(0,255,80,0.5);
+        }
+        .subtitle { color: #3a5a3a; font-size: 13px; letter-spacing: 2px; margin-bottom: 32px; }
+
+        .summary {
+            display: flex;
+            gap: 24px;
+            margin-bottom: 32px;
+            flex-wrap: wrap;
+        }
+        .stat {
+            background: #1a1a2e;
+            border-radius: 10px;
+            padding: 14px 24px;
+            text-align: center;
+            min-width: 110px;
+            border: 1px solid #2a2a40;
+        }
+        .stat .num { font-size: 36px; font-family: 'Orbitron', sans-serif; }
+        .stat .lbl { font-size: 11px; letter-spacing: 2px; color: #666; margin-top: 4px; }
+        .stat.pass .num { color: #00ff50; text-shadow: 0 0 10px rgba(0,255,80,0.5); }
+        .stat.fail .num { color: #ff4444; text-shadow: 0 0 10px rgba(255,68,68,0.5); }
+        .stat.total .num { color: #5bc8ff; }
+
+        .suite { margin-bottom: 28px; }
+        .suite-title {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 12px;
+            letter-spacing: 3px;
+            color: #5bc8ff;
+            padding: 8px 0;
+            border-bottom: 1px solid #1e2a3a;
+            margin-bottom: 10px;
+            text-transform: uppercase;
+        }
+        .test {
+            display: flex;
+            align-items: flex-start;
+            gap: 12px;
+            padding: 9px 12px;
+            border-radius: 6px;
+            margin-bottom: 5px;
+            font-size: 13px;
+            line-height: 1.5;
+        }
+        .test.pass { background: rgba(0,255,80,0.05); border-left: 3px solid #00ff50; }
+        .test.fail { background: rgba(255,68,68,0.07); border-left: 3px solid #ff4444; }
+        .test .icon { font-size: 15px; min-width: 18px; margin-top: 1px; }
+        .test.pass .icon { color: #00ff50; }
+        .test.fail .icon { color: #ff4444; }
+        .test .desc { flex: 1; color: #b0b0c0; }
+        .test .got  { font-size: 12px; color: #ff8888; margin-top: 3px; }
+        .test .exp-got { font-size: 12px; color: #888; }
+        .test .val  { color: #ffcc44; }
+
+        .progress-bar {
+            height: 6px;
+            background: #1a1a2e;
+            border-radius: 3px;
+            margin-bottom: 32px;
+            overflow: hidden;
+        }
+        .progress-fill {
+            height: 100%;
+            border-radius: 3px;
+            background: linear-gradient(90deg, #00aa38, #00ff50);
+            transition: width 0.4s ease;
+        }
+    </style>
+</head>
+<body>
+<h1>CALCULATOR TEST SUITE</h1>
+<div class="subtitle">CALC-9000 · UNIT TESTS</div>
+
+<div class="summary" id="summary"></div>
+<div class="progress-bar"><div class="progress-fill" id="progress" style="width:0%"></div></div>
+<div id="results"></div>
+
+<script>
+/* ═══════════════════════════════════════════════════════
+   CALCULATOR CORE  (extracted from index.html)
+   ═══════════════════════════════════════════════════════ */
+function makeCalc() {
+    let current    = '';
+    let stored     = null;
+    let operator   = '';
+    let justEvaled = false;
+    let displayVal = '0';
+    let exprVal    = '';
+    let errorState = false;
+
+    function fmt(n) {
+        if (n === null || isNaN(n)) return 'ERROR';
+        return String(parseFloat(n.toPrecision(12)));
+    }
+    function sym(op) {
+        return { '+':'+', '-':'−', '*':'×', '/':'÷' }[op] || op;
+    }
+    function setDisplay(val) {
+        const text = (val === '' || val === null || val === undefined) ? '0' : String(val);
+        displayVal = text;
+        errorState = false;
+    }
+    function setError(msg, expr) {
+        displayVal = msg;
+        exprVal = expr || exprVal;
+        errorState = true;
+    }
+    function compute(a, b, op) {
+        if (op === '+') return a + b;
+        if (op === '-') return a - b;
+        if (op === '*') return a * b;
+        if (op === '/') {
+            if (b === 0) { setError('DIV / 0', fmt(a) + ' ÷ 0'); return null; }
+            return a / b;
+        }
+    }
+
+    return {
+        digit(d) {
+            if (justEvaled) { current = ''; stored = null; operator = ''; justEvaled = false; exprVal = ''; }
+            if (current.length >= 15) return;
+            if (current === '0' && d !== '.') current = '';
+            current += String(d);
+            setDisplay(current);
+        },
+        dot() {
+            if (justEvaled) { current = '0'; justEvaled = false; }
+            if (current === '') current = '0';
+            if (current.includes('.')) return;
+            current += '.';
+            setDisplay(current);
+        },
+        sign() {
+            if (current === '' || current === '0') return;
+            current = current.startsWith('-') ? current.slice(1) : '-' + current;
+            setDisplay(current);
+        },
+        sqrt() {
+            const val = parseFloat(current || '0');
+            if (val < 0) { setError('ERROR', '√ of negative'); return; }
+            exprVal = '√(' + fmt(val) + ')';
+            current = fmt(Math.sqrt(val));
+            setDisplay(current);
+            justEvaled = true;
+        },
+        op(o) {
+            justEvaled = false;
+            if (operator && stored !== null && current !== '') {
+                const result = compute(stored, parseFloat(current), operator);
+                if (result === null) return;
+                stored = result; current = '';
+                exprVal = fmt(stored) + ' ' + sym(o);
+                setDisplay(fmt(stored));
+            } else {
+                if (current !== '') { stored = parseFloat(current); current = ''; }
+                else if (stored === null) stored = 0;
+                exprVal = fmt(stored) + ' ' + sym(o);
+            }
+            operator = o;
+        },
+        equals() {
+            if (operator === '' || stored === null) return;
+            const b = current !== '' ? parseFloat(current) : stored;
+            exprVal = fmt(stored) + ' ' + sym(operator) + ' ' + fmt(b) + ' =';
+            const result = compute(stored, b, operator);
+            if (result === null) return;
+            current = fmt(result);
+            stored = null; operator = '';
+            justEvaled = true;
+            setDisplay(current);
+        },
+        del() {
+            if (justEvaled) { this.clear(); return; }
+            current = current.slice(0, -1);
+            setDisplay(current);
+        },
+        clear() {
+            current = ''; stored = null; operator = ''; justEvaled = false;
+            setDisplay('0'); exprVal = ''; errorState = false;
+        },
+        display() { return displayVal; },
+        expression() { return exprVal; },
+        isError() { return errorState; }
+    };
+}
+
+/* ═══════════════════════════════════════════════════════
+   MICRO TEST FRAMEWORK
+   ═══════════════════════════════════════════════════════ */
+const suites = [];
+let current_suite = null;
+
+function describe(name, fn) {
+    current_suite = { name, tests: [] };
+    suites.push(current_suite);
+    fn();
+}
+
+function it(desc, fn) {
+    let passed = false, error = null;
+    try { fn(); passed = true; }
+    catch(e) { error = e.message; }
+    current_suite.tests.push({ desc, passed, error });
+}
+
+function expect(got) {
+    return {
+        toBe(exp) {
+            if (got !== exp) throw new Error(`Expected "${exp}", got "${got}"`);
+        },
+        toBeCloseTo(exp, decimals = 6) {
+            const diff = Math.abs(Number(got) - exp);
+            if (diff > Math.pow(10, -decimals))
+                throw new Error(`Expected ≈${exp}, got "${got}" (diff ${diff})`);
+        },
+        toContain(sub) {
+            if (!String(got).includes(sub)) throw new Error(`Expected "${got}" to contain "${sub}"`);
+        },
+        toBeTruthy() { if (!got) throw new Error(`Expected truthy, got "${got}"`); },
+        toBeFalsy()  { if (got)  throw new Error(`Expected falsy, got "${got}"`); }
+    };
+}
+
+/* ═══════════════════════════════════════════════════════
+   TEST SUITES
+   ═══════════════════════════════════════════════════════ */
+
+describe('Digit Input', () => {
+    it('displays single digit', () => {
+        const c = makeCalc(); c.digit('5');
+        expect(c.display()).toBe('5');
+    });
+    it('appends multiple digits', () => {
+        const c = makeCalc(); c.digit('1'); c.digit('2'); c.digit('3');
+        expect(c.display()).toBe('123');
+    });
+    it('shows 0 on fresh start', () => {
+        const c = makeCalc();
+        expect(c.display()).toBe('0');
+    });
+    it('prevents leading zeros (0+digit)', () => {
+        const c = makeCalc(); c.digit('0'); c.digit('5');
+        expect(c.display()).toBe('5');
+    });
+    it('limits input to 15 characters', () => {
+        const c = makeCalc();
+        for (let i = 0; i < 20; i++) c.digit('1');
+        expect(c.display().length).toBe(15);
+    });
+    it('resets after equals and new digit', () => {
+        const c = makeCalc();
+        c.digit('9'); c.op('+'); c.digit('1'); c.equals();
+        c.digit('5');
+        expect(c.display()).toBe('5');
+    });
+});
+
+describe('Decimal Point', () => {
+    it('adds decimal point', () => {
+        const c = makeCalc(); c.digit('3'); c.dot();
+        expect(c.display()).toBe('3.');
+    });
+    it('prevents double decimal', () => {
+        const c = makeCalc(); c.digit('3'); c.dot(); c.dot();
+        expect(c.display()).toBe('3.');
+    });
+    it('prefixes 0 when dot pressed on empty', () => {
+        const c = makeCalc(); c.dot();
+        expect(c.display()).toBe('0.');
+    });
+    it('handles decimal number arithmetic', () => {
+        const c = makeCalc();
+        c.digit('0'); c.dot(); c.digit('1');
+        c.op('+');
+        c.digit('0'); c.dot(); c.digit('2');
+        c.equals();
+        expect(parseFloat(c.display())).toBeCloseTo(0.3);
+    });
+});
+
+describe('Addition', () => {
+    it('adds two integers', () => {
+        const c = makeCalc(); c.digit('3'); c.op('+'); c.digit('4'); c.equals();
+        expect(c.display()).toBe('7');
+    });
+    it('adds negative numbers', () => {
+        const c = makeCalc(); c.digit('5'); c.sign(); c.op('+'); c.digit('3'); c.equals();
+        expect(c.display()).toBe('-2');
+    });
+    it('adds decimals correctly (float noise fix)', () => {
+        const c = makeCalc();
+        c.digit('0'); c.dot(); c.digit('1');
+        c.op('+');
+        c.digit('0'); c.dot(); c.digit('2');
+        c.equals();
+        expect(c.display()).toBe('0.3');
+    });
+    it('updates expression on top screen', () => {
+        const c = makeCalc(); c.digit('2'); c.op('+');
+        expect(c.expression()).toContain('2');
+    });
+});
+
+describe('Subtraction', () => {
+    it('subtracts two integers', () => {
+        const c = makeCalc(); c.digit('9'); c.op('-'); c.digit('4'); c.equals();
+        expect(c.display()).toBe('5');
+    });
+    it('produces negative result', () => {
+        const c = makeCalc(); c.digit('3'); c.op('-'); c.digit('8'); c.equals();
+        expect(c.display()).toBe('-5');
+    });
+    it('subtracts decimals', () => {
+        const c = makeCalc();
+        c.digit('1'); c.dot(); c.digit('5');
+        c.op('-');
+        c.digit('0'); c.dot(); c.digit('5');
+        c.equals();
+        expect(c.display()).toBe('1');
+    });
+});
+
+describe('Multiplication', () => {
+    it('multiplies two integers', () => {
+        const c = makeCalc(); c.digit('6'); c.op('*'); c.digit('7'); c.equals();
+        expect(c.display()).toBe('42');
+    });
+    it('multiplies by zero', () => {
+        const c = makeCalc(); c.digit('9'); c.op('*'); c.digit('0'); c.equals();
+        expect(c.display()).toBe('0');
+    });
+    it('multiplies negative numbers', () => {
+        const c = makeCalc(); c.digit('4'); c.sign(); c.op('*'); c.digit('3'); c.equals();
+        expect(c.display()).toBe('-12');
+    });
+    it('multiplies decimals', () => {
+        const c = makeCalc();
+        c.digit('2'); c.dot(); c.digit('5');
+        c.op('*');
+        c.digit('4');
+        c.equals();
+        expect(c.display()).toBe('10');
+    });
+});
+
+describe('Division', () => {
+    it('divides evenly', () => {
+        const c = makeCalc(); c.digit('8'); c.op('/'); c.digit('4'); c.equals();
+        expect(c.display()).toBe('2');
+    });
+    it('produces decimal result', () => {
+        const c = makeCalc(); c.digit('1'); c.op('/'); c.digit('3'); c.equals();
+        expect(parseFloat(c.display())).toBeCloseTo(0.333333);
+    });
+    it('divide by zero shows error', () => {
+        const c = makeCalc(); c.digit('5'); c.op('/'); c.digit('0'); c.equals();
+        expect(c.isError()).toBeTruthy();
+        expect(c.display()).toContain('DIV');
+    });
+    it('divides negative numbers', () => {
+        const c = makeCalc(); c.digit('1'); c.digit('0'); c.sign(); c.op('/'); c.digit('2'); c.equals();
+        expect(c.display()).toBe('-5');
+    });
+});
+
+describe('Operator Chaining', () => {
+    it('chains addition: 1 + 2 + 3 = 6', () => {
+        const c = makeCalc();
+        c.digit('1'); c.op('+'); c.digit('2'); c.op('+'); c.digit('3'); c.equals();
+        expect(c.display()).toBe('6');
+    });
+    it('chains mixed ops: 10 - 3 + 2 = 9', () => {
+        const c = makeCalc();
+        c.digit('1'); c.digit('0'); c.op('-'); c.digit('3'); c.op('+'); c.digit('2'); c.equals();
+        expect(c.display()).toBe('9');
+    });
+    it('chains multiplication: 2 * 3 * 4 = 24', () => {
+        const c = makeCalc();
+        c.digit('2'); c.op('*'); c.digit('3'); c.op('*'); c.digit('4'); c.equals();
+        expect(c.display()).toBe('24');
+    });
+    it('updates running display mid-chain', () => {
+        const c = makeCalc();
+        c.digit('5'); c.op('+'); c.digit('5'); c.op('+');
+        expect(c.display()).toBe('10');
+    });
+});
+
+describe('Sign Toggle (±)', () => {
+    it('negates a positive number', () => {
+        const c = makeCalc(); c.digit('7'); c.sign();
+        expect(c.display()).toBe('-7');
+    });
+    it('un-negates a negative number', () => {
+        const c = makeCalc(); c.digit('7'); c.sign(); c.sign();
+        expect(c.display()).toBe('7');
+    });
+    it('does nothing on zero', () => {
+        const c = makeCalc(); c.sign();
+        expect(c.display()).toBe('0');
+    });
+});
+
+describe('Square Root', () => {
+    it('computes √9 = 3', () => {
+        const c = makeCalc(); c.digit('9'); c.sqrt();
+        expect(c.display()).toBe('3');
+    });
+    it('computes √2 correctly', () => {
+        const c = makeCalc(); c.digit('2'); c.sqrt();
+        expect(parseFloat(c.display())).toBeCloseTo(1.41421356);
+    });
+    it('computes √0 = 0', () => {
+        const c = makeCalc(); c.digit('0'); c.sqrt();
+        expect(c.display()).toBe('0');
+    });
+    it('errors on √ of negative', () => {
+        const c = makeCalc(); c.digit('4'); c.sign(); c.sqrt();
+        expect(c.isError()).toBeTruthy();
+    });
+    it('result usable in next operation', () => {
+        const c = makeCalc(); c.digit('9'); c.sqrt(); c.op('+'); c.digit('1'); c.equals();
+        expect(c.display()).toBe('4');
+    });
+});
+
+describe('DEL (backspace)', () => {
+    it('removes last digit', () => {
+        const c = makeCalc(); c.digit('1'); c.digit('2'); c.del();
+        expect(c.display()).toBe('1');
+    });
+    it('shows 0 when all digits removed', () => {
+        const c = makeCalc(); c.digit('5'); c.del();
+        expect(c.display()).toBe('0');
+    });
+    it('clears after equals', () => {
+        const c = makeCalc(); c.digit('5'); c.op('+'); c.digit('3'); c.equals(); c.del();
+        expect(c.display()).toBe('0');
+    });
+});
+
+describe('AC (clear)', () => {
+    it('resets display to 0', () => {
+        const c = makeCalc(); c.digit('9'); c.digit('9'); c.clear();
+        expect(c.display()).toBe('0');
+    });
+    it('clears mid-operation state', () => {
+        const c = makeCalc(); c.digit('5'); c.op('+'); c.clear(); c.digit('3'); c.equals();
+        expect(c.display()).toBe('3');
+    });
+    it('clears expression line', () => {
+        const c = makeCalc(); c.digit('5'); c.op('+'); c.clear();
+        expect(c.expression()).toBe('');
+    });
+});
+
+describe('Edge Cases', () => {
+    it('0 / 0 shows error', () => {
+        const c = makeCalc(); c.digit('0'); c.op('/'); c.digit('0'); c.equals();
+        expect(c.isError()).toBeTruthy();
+    });
+    it('large number multiplication', () => {
+        const c = makeCalc();
+        c.digit('9'); c.digit('9'); c.digit('9');
+        c.op('*');
+        c.digit('9'); c.digit('9'); c.digit('9');
+        c.equals();
+        expect(c.display()).toBe('998001');
+    });
+    it('result of calculation usable in next', () => {
+        const c = makeCalc();
+        c.digit('6'); c.op('*'); c.digit('6'); c.equals();
+        c.op('+'); c.digit('1'); c.digit('4'); c.equals();
+        expect(c.display()).toBe('50');
+    });
+    it('expression shows full equation after equals', () => {
+        const c = makeCalc(); c.digit('8'); c.op('+'); c.digit('2'); c.equals();
+        expect(c.expression()).toContain('=');
+    });
+    it('negative result usable in next operation', () => {
+        const c = makeCalc();
+        c.digit('3'); c.op('-'); c.digit('8'); c.equals();
+        c.op('*'); c.digit('2'); c.equals();
+        expect(c.display()).toBe('-10');
+    });
+});
+
+/* ═══════════════════════════════════════════════════════
+   RENDER RESULTS
+   ═══════════════════════════════════════════════════════ */
+let totalPass = 0, totalFail = 0;
+
+const $results = document.getElementById('results');
+
+suites.forEach(suite => {
+    const passed = suite.tests.filter(t => t.passed).length;
+    const failed = suite.tests.length - passed;
+    totalPass += passed;
+    totalFail += failed;
+
+    const div = document.createElement('div');
+    div.className = 'suite';
+    div.innerHTML = `<div class="suite-title">${suite.name} <span style="color:#444;font-size:11px;margin-left:8px">${passed}/${suite.tests.length}</span></div>`;
+
+    suite.tests.forEach(t => {
+        const row = document.createElement('div');
+        row.className = `test ${t.passed ? 'pass' : 'fail'}`;
+        row.innerHTML = `
+            <span class="icon">${t.passed ? '✓' : '✗'}</span>
+            <span>
+                <div class="desc">${t.desc}</div>
+                ${!t.passed ? `<div class="got">${t.error}</div>` : ''}
+            </span>`;
+        div.appendChild(row);
+    });
+    $results.appendChild(div);
+});
+
+const total = totalPass + totalFail;
+
+// summary stats
+document.getElementById('summary').innerHTML = `
+    <div class="stat total"><div class="num">${total}</div><div class="lbl">TOTAL</div></div>
+    <div class="stat pass"><div class="num">${totalPass}</div><div class="lbl">PASSED</div></div>
+    <div class="stat fail"><div class="num">${totalFail}</div><div class="lbl">FAILED</div></div>
+`;
+
+// progress bar
+document.getElementById('progress').style.width = (totalPass / total * 100) + '%';
+if (totalFail > 0) document.getElementById('progress').style.background = 'linear-gradient(90deg, #aa0000, #ff4444)';
+</script>
+</body>
+</html>
