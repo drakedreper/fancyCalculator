@@ -1,0 +1,436 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CALC — 9000 · Showcase</title>
+    <link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Orbitron:wght@400;700;900&display=swap" rel="stylesheet">
+    <style>
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+        :root {
+            --bg-deep:    #0d0d18;
+            --bg-mid:     #1a1a2e;
+            --bg-card:    #20203a;
+            --accent:     #00ff70;
+            --accent-dim: #2a8a3a;
+            --blue:       #5bc8ff;
+            --purple:     #b090f0;
+            --red:        #ff7070;
+            --text:       #d0d0e8;
+            --text-soft:  #8888a8;
+        }
+
+        html, body {
+            background: var(--bg-deep);
+            color: var(--text);
+            font-family: 'Share Tech Mono', monospace;
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        body::before {
+            content: '';
+            position: fixed;
+            inset: 0;
+            background:
+                radial-gradient(ellipse at 20% 10%, rgba(0,255,112,0.06), transparent 60%),
+                radial-gradient(ellipse at 80% 90%, rgba(91,200,255,0.05), transparent 60%),
+                repeating-linear-gradient(0deg, transparent, transparent 3px, rgba(0,255,112,0.015) 3px, rgba(0,255,112,0.015) 4px);
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        main { position: relative; z-index: 1; }
+
+        /* ── HERO ─────────────────────────────────── */
+        .hero {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 80px 32px 60px;
+            display: grid;
+            grid-template-columns: 1fr 520px;
+            gap: 60px;
+            align-items: center;
+        }
+
+        .hero-text .eyebrow {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 12px;
+            letter-spacing: 6px;
+            color: var(--accent-dim);
+            text-transform: uppercase;
+            margin-bottom: 18px;
+        }
+
+        .hero-text h1 {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 72px;
+            font-weight: 900;
+            line-height: 1;
+            color: var(--accent);
+            text-shadow: 0 0 24px rgba(0,255,112,0.35);
+            margin-bottom: 20px;
+            letter-spacing: 2px;
+        }
+
+        .hero-text h1 .nine { color: var(--blue); text-shadow: 0 0 24px rgba(91,200,255,0.4); }
+
+        .hero-text .tagline {
+            font-size: 22px;
+            color: var(--text);
+            margin-bottom: 14px;
+            line-height: 1.4;
+        }
+
+        .hero-text .lede {
+            font-size: 16px;
+            color: var(--text-soft);
+            line-height: 1.6;
+            margin-bottom: 32px;
+            max-width: 480px;
+        }
+
+        .cta-row { display: flex; gap: 14px; flex-wrap: wrap; }
+
+        .cta {
+            display: inline-block;
+            padding: 14px 28px;
+            border-radius: 10px;
+            font-family: 'Orbitron', sans-serif;
+            font-weight: 700;
+            font-size: 14px;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+            text-decoration: none;
+            transition: transform 0.1s ease, box-shadow 0.2s;
+        }
+        .cta:active { transform: translateY(2px); }
+
+        .cta-primary {
+            background: linear-gradient(160deg, #1a7a3a, #126030);
+            color: var(--accent);
+            border: 1px solid #20944a;
+            box-shadow: 0 4px 0 #082818, 0 0 20px rgba(0,255,112,0.2);
+            text-shadow: 0 0 8px rgba(0,255,112,0.5);
+        }
+        .cta-primary:hover { box-shadow: 0 4px 0 #082818, 0 0 32px rgba(0,255,112,0.4); }
+
+        .cta-ghost {
+            background: transparent;
+            color: var(--blue);
+            border: 1px solid #2a5a8a;
+            box-shadow: 0 4px 0 #0a1a30;
+        }
+        .cta-ghost:hover { background: rgba(91,200,255,0.08); }
+
+        /* ── EMBED ────────────────────────────────── */
+        .embed-frame {
+            background: linear-gradient(160deg, #2c2c3e, #1a1a28);
+            border-radius: 24px;
+            padding: 14px;
+            box-shadow:
+                0 0 0 2px #3a3a5c,
+                0 30px 80px rgba(0,0,0,0.7),
+                0 0 60px rgba(0,255,112,0.08);
+            position: relative;
+        }
+
+        .embed-frame::before {
+            content: '◉ LIVE PREVIEW';
+            position: absolute;
+            top: -28px;
+            left: 8px;
+            font-family: 'Orbitron', sans-serif;
+            font-size: 10px;
+            letter-spacing: 4px;
+            color: var(--accent-dim);
+        }
+
+        .embed-frame iframe {
+            width: 100%;
+            height: 720px;
+            border: none;
+            border-radius: 14px;
+            display: block;
+            background: #1a1a2e;
+        }
+
+        /* ── SECTION ──────────────────────────────── */
+        section { max-width: 1200px; margin: 0 auto; padding: 60px 32px; }
+
+        .section-title {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 36px;
+            font-weight: 900;
+            color: var(--text);
+            margin-bottom: 12px;
+            letter-spacing: 1px;
+        }
+
+        .section-sub {
+            color: var(--text-soft);
+            font-size: 15px;
+            margin-bottom: 40px;
+            max-width: 640px;
+        }
+
+        /* ── FEATURE GRID ─────────────────────────── */
+        .feature-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+            gap: 20px;
+        }
+
+        .feature {
+            background: linear-gradient(160deg, var(--bg-card), #16162a);
+            border: 1px solid #2a2a45;
+            border-radius: 14px;
+            padding: 26px;
+            transition: transform 0.15s, border-color 0.2s, box-shadow 0.2s;
+        }
+        .feature:hover {
+            transform: translateY(-4px);
+            border-color: var(--accent-dim);
+            box-shadow: 0 12px 32px rgba(0,0,0,0.4), 0 0 24px rgba(0,255,112,0.08);
+        }
+
+        .feature .icon {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 24px;
+            font-weight: 900;
+            color: var(--accent);
+            text-shadow: 0 0 12px rgba(0,255,112,0.4);
+            margin-bottom: 14px;
+            display: inline-block;
+            padding: 6px 12px;
+            border: 1px solid var(--accent-dim);
+            border-radius: 8px;
+            background: rgba(0,255,112,0.05);
+        }
+        .feature.blue .icon  { color: var(--blue);   border-color: #2a5a8a; background: rgba(91,200,255,0.05); text-shadow: 0 0 12px rgba(91,200,255,0.4); }
+        .feature.purple .icon{ color: var(--purple); border-color: #4a3570; background: rgba(176,144,240,0.05); text-shadow: 0 0 12px rgba(176,144,240,0.4); }
+        .feature.red .icon   { color: var(--red);    border-color: #b02828; background: rgba(255,112,112,0.05); text-shadow: 0 0 12px rgba(255,112,112,0.4); }
+
+        .feature h3 {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 16px;
+            color: var(--text);
+            margin-bottom: 8px;
+            letter-spacing: 1px;
+        }
+
+        .feature p {
+            font-size: 14px;
+            color: var(--text-soft);
+            line-height: 1.6;
+        }
+
+        /* ── KEYBOARD ─────────────────────────────── */
+        .keyboard-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 12px;
+        }
+
+        .key-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 14px 18px;
+            background: var(--bg-card);
+            border: 1px solid #2a2a45;
+            border-radius: 10px;
+        }
+
+        .key-row .label { color: var(--text-soft); font-size: 13px; }
+
+        .key {
+            display: inline-block;
+            padding: 4px 10px;
+            background: linear-gradient(160deg, #2e2e45, #252538);
+            border: 1px solid #3a3a55;
+            border-bottom: 3px solid #111122;
+            border-radius: 6px;
+            color: var(--text);
+            font-family: 'Share Tech Mono', monospace;
+            font-size: 13px;
+            min-width: 32px;
+            text-align: center;
+        }
+
+        /* ── SPEC TABLE ───────────────────────────── */
+        .spec-table {
+            background: var(--bg-card);
+            border: 1px solid #2a2a45;
+            border-radius: 14px;
+            overflow: hidden;
+        }
+        .spec-row {
+            display: grid;
+            grid-template-columns: 200px 1fr;
+            padding: 16px 24px;
+            border-bottom: 1px solid #2a2a45;
+            gap: 24px;
+        }
+        .spec-row:last-child { border-bottom: none; }
+        .spec-row .k {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 12px;
+            letter-spacing: 2px;
+            color: var(--accent-dim);
+            text-transform: uppercase;
+        }
+        .spec-row .v { color: var(--text); font-size: 14px; }
+
+        /* ── FOOTER ───────────────────────────────── */
+        footer {
+            text-align: center;
+            padding: 40px 32px 60px;
+            color: var(--text-soft);
+            font-size: 12px;
+            letter-spacing: 3px;
+            font-family: 'Orbitron', sans-serif;
+            text-transform: uppercase;
+        }
+
+        footer .blink {
+            color: var(--accent);
+            animation: blink 1.2s infinite step-end;
+        }
+        @keyframes blink { 50% { opacity: 0; } }
+
+        /* ── RESPONSIVE ───────────────────────────── */
+        @media (max-width: 960px) {
+            .hero {
+                grid-template-columns: 1fr;
+                padding: 60px 24px 40px;
+                gap: 48px;
+            }
+            .hero-text h1 { font-size: 52px; }
+            .embed-frame iframe { height: 640px; }
+            .spec-row { grid-template-columns: 1fr; gap: 6px; }
+        }
+
+        @media (max-width: 480px) {
+            .hero-text h1 { font-size: 40px; }
+            .section-title { font-size: 26px; }
+            .embed-frame iframe { height: 600px; }
+        }
+    </style>
+</head>
+<body>
+<main>
+
+    <!-- ── HERO ────────────────────────────── -->
+    <section class="hero">
+        <div class="hero-text">
+            <div class="eyebrow">// Retro · Terminal · Reliable</div>
+            <h1>CALC<span class="nine"> — 9000</span></h1>
+            <p class="tagline">A fancy calculator with a phosphor heart.</p>
+            <p class="lede">
+                Pure HTML, CSS and vanilla JavaScript. CRT-styled display, tactile buttons,
+                full keyboard support, and a chainable expression engine that handles the
+                tricky bits — division by zero, floating-point noise, square roots of negatives —
+                without flinching.
+            </p>
+            <div class="cta-row">
+                <a class="cta cta-primary" href="index.html">Launch Calculator</a>
+                <a class="cta cta-ghost" href="tests.html">Run Tests</a>
+            </div>
+        </div>
+
+        <div class="embed-frame">
+            <iframe src="index.html" title="Live Calculator Preview" loading="lazy"></iframe>
+        </div>
+    </section>
+
+    <!-- ── FEATURES ────────────────────────── -->
+    <section>
+        <h2 class="section-title">Features</h2>
+        <p class="section-sub">Everything you'd expect from a desk calculator, dressed in green phosphor.</p>
+
+        <div class="feature-grid">
+            <div class="feature">
+                <span class="icon">+ −</span>
+                <h3>Core Arithmetic</h3>
+                <p>Addition, subtraction, multiplication and division — with operator chaining that evaluates left-to-right as you type.</p>
+            </div>
+            <div class="feature blue">
+                <span class="icon">√</span>
+                <h3>Square Root</h3>
+                <p>One-tap √ button with negative-input guarding. The expression line shows what was rooted.</p>
+            </div>
+            <div class="feature purple">
+                <span class="icon">±</span>
+                <h3>Sign Toggle</h3>
+                <p>Flip the sign of the current entry without re-typing. Plays nicely with chained operations.</p>
+            </div>
+            <div class="feature red">
+                <span class="icon">!</span>
+                <h3>Error Handling</h3>
+                <p>Division by zero shows <code>DIV / 0</code>. Negative roots show <code>ERROR</code>. Both clear with AC.</p>
+            </div>
+            <div class="feature">
+                <span class="icon">⌨</span>
+                <h3>Keyboard First</h3>
+                <p>Every operation is bound to a physical key. Tap them or type them — both work identically.</p>
+            </div>
+            <div class="feature blue">
+                <span class="icon">~</span>
+                <h3>Float Trim</h3>
+                <p>Results are rounded to 12 significant digits so <code>0.1 + 0.2</code> renders as <code>0.3</code>, not <code>0.30000000000000004</code>.</p>
+            </div>
+            <div class="feature purple">
+                <span class="icon">=</span>
+                <h3>Repeat Equals</h3>
+                <p>Pressing <kbd>=</kbd> with no new input reapplies the last operation — handy for repeated multiplication.</p>
+            </div>
+            <div class="feature red">
+                <span class="icon">DEL</span>
+                <h3>Backspace + AC</h3>
+                <p>DEL removes the last digit. AC wipes everything — display, expression and operator state.</p>
+            </div>
+        </div>
+    </section>
+
+    <!-- ── KEYBOARD ────────────────────────── -->
+    <section>
+        <h2 class="section-title">Keyboard Shortcuts</h2>
+        <p class="section-sub">No mouse required.</p>
+
+        <div class="keyboard-grid">
+            <div class="key-row"><span class="label">Digits</span><span class="key">0</span>–<span class="key">9</span></div>
+            <div class="key-row"><span class="label">Decimal</span><span class="key">.</span></div>
+            <div class="key-row"><span class="label">Add</span><span class="key">+</span></div>
+            <div class="key-row"><span class="label">Subtract</span><span class="key">−</span></div>
+            <div class="key-row"><span class="label">Multiply</span><span class="key">*</span></div>
+            <div class="key-row"><span class="label">Divide</span><span class="key">/</span></div>
+            <div class="key-row"><span class="label">Equals</span><span class="key">Enter</span></div>
+            <div class="key-row"><span class="label">Delete</span><span class="key">⌫</span></div>
+            <div class="key-row"><span class="label">Clear</span><span class="key">Esc</span></div>
+        </div>
+    </section>
+
+    <!-- ── SPECS ───────────────────────────── -->
+    <section>
+        <h2 class="section-title">Tech Specs</h2>
+        <p class="section-sub">No frameworks. No build step. No tracking. Just open the file.</p>
+
+        <div class="spec-table">
+            <div class="spec-row"><span class="k">Stack</span><span class="v">HTML5 · CSS3 · Vanilla JavaScript (ES2015+)</span></div>
+            <div class="spec-row"><span class="k">Dependencies</span><span class="v">Google Fonts only — Share Tech Mono &amp; Orbitron</span></div>
+            <div class="spec-row"><span class="k">Display</span><span class="v">15-digit entry buffer · auto-shrinking font · CRT scanline overlay</span></div>
+            <div class="spec-row"><span class="k">Precision</span><span class="v">12 significant digits via <code>toPrecision(12)</code></span></div>
+            <div class="spec-row"><span class="k">Files</span><span class="v"><code>index.html</code> · <code>tests.html</code> · <code>showcase.html</code></span></div>
+            <div class="spec-row"><span class="k">Footprint</span><span class="v">Single-file calculator, &lt; 14 KB before gzip</span></div>
+        </div>
+    </section>
+
+    <footer>
+        CALC — 9000 · POWERED ON <span class="blink">▮</span>
+    </footer>
+
+</main>
+</body>
+</html>
